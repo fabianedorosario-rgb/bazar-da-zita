@@ -54,7 +54,7 @@
     return new Promise(resolve => {
       const box = document.createElement('div'); box.id = 'bz-login';
       box.innerHTML = `<form novalidate>
-        <img class="logo" src="logo.jpg" alt=""><h2>Bazar da Zita</h2><p>Entre para abrir o painel</p>
+        <img class="logo" src="logo.jpg?v=3" alt=""><h2>Bazar da Zita</h2><p>Entre para abrir o painel</p>
         <label for="bz-email">E-mail</label><input id="bz-email" type="email" autocomplete="username" required>
         <label for="bz-senha">Senha</label><input id="bz-senha" type="password" autocomplete="current-password" required>
         <button type="submit">Entrar</button><div class="msg" role="alert"></div>
@@ -86,7 +86,7 @@
     return new Promise(resolve => {
       const box = document.createElement('div'); box.id = 'bz-login';
       box.innerHTML = `<form novalidate>
-        <img class="logo" src="logo.jpg" alt=""><h2>Bazar da Zita</h2><p>Crie a sua senha de acesso ao painel</p>
+        <img class="logo" src="logo.jpg?v=3" alt=""><h2>Bazar da Zita</h2><p>Crie a sua senha de acesso ao painel</p>
         <label for="bz-s1">Nova senha (mínimo 8 caracteres)</label><input id="bz-s1" type="password" autocomplete="new-password" required>
         <label for="bz-s2">Repita a senha</label><input id="bz-s2" type="password" autocomplete="new-password" required>
         <button type="submit">Salvar senha e entrar</button><div class="msg" role="alert"></div></form>`;
