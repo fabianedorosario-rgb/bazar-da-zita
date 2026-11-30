@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importar fotos · Bazar da Zita</title>
+<link rel="icon" href="capa.jpg">
+<style>
+:root{--rose:#9E4F5B;--line:#EED9C8;--muted:#5E4540;--bad:#8A3F4C;--ok:#5F5520;--surface-2:#FCF4EF}
+body{margin:0;background:#fff;color:#2E1B1E;font:15.5px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 48px}
+h1{color:var(--rose);margin:0 0 4px}
+.status{color:var(--muted);font-size:13px}
+.box{border:1px dashed var(--rose);border-radius:14px;padding:18px;background:var(--surface-2);margin:18px 0}
+button{padding:12px 18px;border:0;border-radius:12px;background:var(--rose);color:#fff;font:700 15px inherit;cursor:pointer}
+button:disabled{opacity:.6}
+ul{padding-left:18px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Importar fotos antigas</h1>
+  <div class="status" id="status">Conectando…</div>
+  <p>Use esta página uma vez só, na mudança do painel antigo para o Supabase. Escolha os arquivos de foto que vieram do painel antigo. Eles têm nomes como <code>3f9a…c21.jpg</code> (32 letras e números). Cada foto volta para a peça certa.</p>
+  <div class="box">
+    <input type="file" id="arquivos" accept="image/*" multiple>
+    <p><button id="enviar" disabled>Enviar fotos</button></p>
+    <div id="progresso"></div>
+  </div>
+  <ul id="log"></ul>
+  <p><a href="./">Voltar ao painel</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="bz-supabase.js"></script>
+<script>
+(async () => {
+  const st = document.getElementById('status'), inp = document.getElementById('arquivos'), btn = document.getElementById('enviar');
+  const prog = document.getElementById('progresso'), log = document.getElementById('log');
+  const fotos = await window.claude.use('assets');
+  if (!fotos) { st.textContent = 'Falta configurar o Supabase no arquivo config.js.'; st.className = 'status bad'; return; }
+  st.textContent = 'Conectado';
+  inp.onchange = () => { btn.disabled = !inp.files.length; prog.textContent = inp.files.length + ' arquivo(s) escolhido(s)'; };
+  const item = (t, cls) => { const li = document.createElement('li'); li.textContent = t; li.className = cls; log.appendChild(li); };
+  btn.onclick = async () => {
+    btn.disabled = true; log.innerHTML = '';
+    const lista = Array.from(inp.files); let ok = 0, pulou = 0, falhou = 0;
+    for (let i = 0; i < lista.length; i++) {
+      const f = lista[i], id = (f.name.match(/[0-9a-f]{32}/i) || [''])[0].toLowerCase();
+      prog.textContent = `Enviando ${i + 1} de ${lista.length}…`;
+      if (!id) { pulou++; item(f.name + ': nome não tem o código da foto, ignorado', 'bad'); continue; }
+      try { await fotos.upload(f, { id, type: f.type || 'image/jpeg' }); ok++; }
+      catch (e) { falhou++; item(f.name + ': não foi possível enviar (' + (e.message || e.code) + ')', 'bad'); }
+    }
+    prog.textContent = `Pronto: ${ok} enviada(s), ${pulou} ignorada(s), ${falhou} com erro.`;
+    if (ok) item(ok + ' foto(s) enviadas. Abra o painel para conferir.', 'ok');
+    btn.disabled = false;
+  };
+})();
+</script>
+</body>
+</html>
