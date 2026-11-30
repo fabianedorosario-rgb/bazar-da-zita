@@ -7,6 +7,10 @@
 (function () {
   'use strict';
 
+  // link de convite ou de "esqueci a senha" chega com #...type=invite|recovery
+  const hashInicial = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const tipoLink = hashInicial.get('type');
+  const erroLink = hashInicial.get('error_description');
   const cfg = window.BZ_CONFIG || {};
   const configurado = cfg.url && cfg.chave && !/COLE_AQUI/.test(cfg.url + cfg.chave);
   const sb = window.BZ_CLIENT || (configurado && window.supabase ? window.supabase.createClient(cfg.url, cfg.chave) : null);
@@ -51,10 +55,19 @@
         <h2>Bazar da Zita</h2><p>Entre para abrir o painel</p>
         <label for="bz-email">E-mail</label><input id="bz-email" type="email" autocomplete="username" required>
         <label for="bz-senha">Senha</label><input id="bz-senha" type="password" autocomplete="current-password" required>
-        <button type="submit">Entrar</button><div class="msg" role="alert"></div></form>`;
+        <button type="submit">Entrar</button><div class="msg" role="alert"></div>
+        <p style="margin:14px 0 0"><a href="#" id="bz-esqueci">Esqueci a senha</a></p></form>`;
       document.body.appendChild(box);
       const f = box.querySelector('form'), msg = box.querySelector('.msg'), btn = box.querySelector('button');
       msg.textContent = msgInicial || '';
+      box.querySelector('#bz-esqueci').onclick = async ev => {
+        ev.preventDefault();
+        const email = f.querySelector('#bz-email').value.trim();
+        if (!email) { msg.textContent = 'Digite o seu e-mail acima e clique de novo em "Esqueci a senha".'; return; }
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+        msg.style.color = error ? '' : 'var(--ok,#5F5520)';
+        msg.textContent = error ? 'Não foi possível enviar agora. Tente de novo em alguns minutos.' : 'Se o e-mail tiver acesso, chega um link para criar uma senha nova.';
+      };
       f.onsubmit = async ev => {
         ev.preventDefault();
         const email = f.querySelector('#bz-email').value.trim(), password = f.querySelector('#bz-senha').value;
@@ -63,6 +76,30 @@
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) { msg.textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar. Verifique a internet.'; btn.disabled = false; btn.textContent = 'Entrar'; return; }
         box.remove(); resolve(data.session);
+      };
+    });
+  }
+  function telaNovaSenha() {
+    estilos();
+    return new Promise(resolve => {
+      const box = document.createElement('div'); box.id = 'bz-login';
+      box.innerHTML = `<form novalidate>
+        <h2>Bazar da Zita</h2><p>Crie a sua senha de acesso ao painel</p>
+        <label for="bz-s1">Nova senha (mínimo 8 caracteres)</label><input id="bz-s1" type="password" autocomplete="new-password" required>
+        <label for="bz-s2">Repita a senha</label><input id="bz-s2" type="password" autocomplete="new-password" required>
+        <button type="submit">Salvar senha e entrar</button><div class="msg" role="alert"></div></form>`;
+      document.body.appendChild(box);
+      const f = box.querySelector('form'), msg = box.querySelector('.msg'), btn = box.querySelector('button');
+      f.onsubmit = async ev => {
+        ev.preventDefault();
+        const s1 = f.querySelector('#bz-s1').value, s2 = f.querySelector('#bz-s2').value;
+        if (s1.length < 8) { msg.textContent = 'Use pelo menos 8 caracteres.'; return; }
+        if (s1 !== s2) { msg.textContent = 'As duas senhas não são iguais.'; return; }
+        btn.disabled = true; btn.textContent = 'Salvando…'; msg.textContent = '';
+        const { error } = await sb.auth.updateUser({ password: s1 });
+        if (error) { msg.textContent = /different|same/i.test(error.message) ? 'Use uma senha diferente da anterior.' : 'Não foi possível salvar. Tente de novo.'; btn.disabled = false; btn.textContent = 'Salvar senha e entrar'; return; }
+        history.replaceState(null, '', location.pathname);
+        box.remove(); resolve();
       };
     });
   }
@@ -81,7 +118,9 @@
     if (sessaoPronta) return sessaoPronta;
     sessaoPronta = (async () => {
       let { data: { session } } = await sb.auth.getSession();
-      let aviso = '';
+      let aviso = erroLink ? 'O link do e-mail expirou ou já foi usado. Clique em "Esqueci a senha" para receber outro.' : '';
+      if (erroLink) history.replaceState(null, '', location.pathname);
+      if (session && (tipoLink === 'invite' || tipoLink === 'recovery')) await telaNovaSenha();
       for (;;) {
         if (!session) session = await telaLogin(aviso);
         if (await membro()) break;

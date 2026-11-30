@@ -6,6 +6,6 @@
    regras de acesso criadas pelo 1-banco-de-dados.sql e o login.
    NUNCA cole aqui a chave "service_role" ou "secret". */
 window.BZ_CONFIG = {
-  url:   'COLE_AQUI_O_PROJECT_URL',
-  chave: 'COLE_AQUI_A_CHAVE_ANON'
+  url:   'https://etrsccxspevjjqjtxtcl.supabase.co',
+  chave: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0cnNjY3hzcGV2ampxanR4dGNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNjA0OTgsImV4cCI6MjExMTYzNjQ5OH0.bIrbQlh1I9HjyU1bXrRDSF317iD0EaEEn53fw_rUmrw'
 };
