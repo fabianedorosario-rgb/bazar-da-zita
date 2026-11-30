@@ -35,9 +35,11 @@
     if (document.getElementById('bz-login-css')) return;
     const st = document.createElement('style'); st.id = 'bz-login-css';
     st.textContent = `
-      #bz-login{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:var(--surface-2,#FCF4EF)}
-      #bz-login form{width:100%;max-width:380px;background:#fff;border:1px solid var(--line,#EED9C8);border-radius:18px;padding:26px 22px;box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.08))}
-      #bz-login h2{font-family:var(--f-script,cursive);font-weight:400;font-size:42px;color:var(--rose,#9E4F5B);margin:0 0 4px;text-align:center}
+      #bz-login{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;overflow-y:auto;background:#FDF3EA}
+      #bz-login form{width:100%;max-width:380px;background:#FDF3EA;border:1px solid var(--line,#EED9C8);border-radius:18px;padding:26px 22px;box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.08))}
+      #bz-login h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+      #bz-login .logo{display:block;width:220px;max-width:70%;height:auto;margin:-6px auto 6px}
+      #bz-login input{background:#fff}
       #bz-login p{margin:0 0 18px;color:var(--muted,#5E4540);text-align:center;font-size:14px}
       #bz-login label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
       #bz-login input{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line,#EED9C8);border-radius:10px}
@@ -52,7 +54,7 @@
     return new Promise(resolve => {
       const box = document.createElement('div'); box.id = 'bz-login';
       box.innerHTML = `<form novalidate>
-        <h2>Bazar da Zita</h2><p>Entre para abrir o painel</p>
+        <img class="logo" src="logo.jpg" alt=""><h2>Bazar da Zita</h2><p>Entre para abrir o painel</p>
         <label for="bz-email">E-mail</label><input id="bz-email" type="email" autocomplete="username" required>
         <label for="bz-senha">Senha</label><input id="bz-senha" type="password" autocomplete="current-password" required>
         <button type="submit">Entrar</button><div class="msg" role="alert"></div>
@@ -84,7 +86,7 @@
     return new Promise(resolve => {
       const box = document.createElement('div'); box.id = 'bz-login';
       box.innerHTML = `<form novalidate>
-        <h2>Bazar da Zita</h2><p>Crie a sua senha de acesso ao painel</p>
+        <img class="logo" src="logo.jpg" alt=""><h2>Bazar da Zita</h2><p>Crie a sua senha de acesso ao painel</p>
         <label for="bz-s1">Nova senha (mínimo 8 caracteres)</label><input id="bz-s1" type="password" autocomplete="new-password" required>
         <label for="bz-s2">Repita a senha</label><input id="bz-s2" type="password" autocomplete="new-password" required>
         <button type="submit">Salvar senha e entrar</button><div class="msg" role="alert"></div></form>`;
