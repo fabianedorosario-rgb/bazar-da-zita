@@ -345,6 +345,12 @@ nav.tabs button[aria-selected="true"] svg{opacity:1}
 .kpi::after{content:"";position:absolute;right:-26px;top:-26px;width:78px;height:78px;border-radius:50%;border:1px solid rgba(176,132,66,.22);pointer-events:none}
 footer.rodape{padding-top:18px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.fgrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.fcard{border:1px solid var(--line,#EED9C8);border-radius:12px;padding:8px;background:var(--card,#fff);display:flex;flex-direction:column;gap:6px}
+.fcard img{width:100%;aspect-ratio:4/5;object-fit:contain;background:#f4ece6;border-radius:8px;display:block}
+.fc-d{font-size:13px;line-height:1.35;flex:1}
+.fc-a{display:flex;flex-wrap:wrap;gap:6px}
+.ro .fc-a [data-postada],.ro .fc-a [data-tirar],.ro [data-up]{display:none}
 </style>
 
 <div class="wrap" id="app">
@@ -658,16 +664,19 @@ async function write(fn){
 }
 
 /* ---------- abas ---------- */
-const TABS = [['inicio','Início'],['caixa','Venda rápida'],['estoque','Estoque'],['vendas','Vendas'],['bazares','Bazares'],['relbazares','Relatório de bazares'],['entregas','Entregas'],['clientes','Clientes'],['whatsapp','WhatsApp'],['financeiro','Financeiro'],['consignacao','Consignação'],['conteudo','Instagram'],['legendas','Legendas'],['campanhas','Campanhas'],['relatorios','Relatórios'],['exportar','Exportar e backup']];
+const TABS = [['inicio','Início'],['caixa','Venda rápida'],['estoque','Estoque'],['editar','Para editar'],['postar','Para postar'],['vendas','Vendas'],['bazares','Bazares'],['relbazares','Relatório de bazares'],['entregas','Entregas'],['clientes','Clientes'],['whatsapp','WhatsApp'],['financeiro','Financeiro'],['consignacao','Consignação'],['conteudo','Instagram'],['legendas','Legendas'],['campanhas','Campanhas'],['relatorios','Relatórios'],['exportar','Exportar e backup']];
 const TABNAMES = TABS.map(t => t[0]);
 const GRUPOS_MENU = [
   ['Dia a dia', ['inicio','caixa','estoque','vendas','entregas']],
+  ['Fotos', ['editar','postar']],
   ['Bazares', ['bazares','relbazares']],
   ['Clientes', ['clientes','whatsapp']],
   ['Instagram', ['conteudo','legendas','campanhas']],
   ['Gestão', ['financeiro','consignacao','relatorios','exportar']]
 ];
 const IC = {
+  editar:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6l1.5-3h5L16 6"/><circle cx="12" cy="13" r="3.5"/>',
+  postar:'<path d="M21 3L3 11l7 3 3 7 8-18z"/><path d="M10 14l5-5"/>',
   inicio:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
   caixa:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8V5h10v3"/><path d="M7 13h4M7 16h2"/><circle cx="16" cy="14.5" r="1.6"/>',
   estoque:'<path d="M12 4c0-1.2 1-2 2-2s2 .8 2 2c0 1.5-2 2-4 3.5"/><path d="M12 7.5L3 13c-.8.5-.5 1.5.4 1.5h17.2c.9 0 1.2-1 .4-1.5L12 7.5z"/><path d="M5 18h14"/>',
@@ -704,7 +713,7 @@ function render(){
   renderTabs();
   const focusId = document.activeElement && document.activeElement.id;
   const caret = document.activeElement && document.activeElement.selectionStart;
-  $('#view').innerHTML = ({inicio:vInicio, caixa:vCaixa, bazares:vBazares, relbazares:vRelBazares, exportar:vExportar, estoque:vEstoque, vendas:vVendas, entregas:vEntregas, whatsapp:vWhatsapp, legendas:vLegendas, campanhas:vCampanhas, clientes:vClientes, financeiro:vFinanceiro, consignacao:vConsig, conteudo:vConteudo, relatorios:vRelatorios}[tab])();
+  $('#view').innerHTML = ({inicio:vInicio, caixa:vCaixa, bazares:vBazares, relbazares:vRelBazares, exportar:vExportar, estoque:vEstoque, editar:vEditar, postar:vPostar, vendas:vVendas, entregas:vEntregas, whatsapp:vWhatsapp, legendas:vLegendas, campanhas:vCampanhas, clientes:vClientes, financeiro:vFinanceiro, consignacao:vConsig, conteudo:vConteudo, relatorios:vRelatorios}[tab])();
   if (focusId){ const el = document.getElementById(focusId); if (el){ el.focus(); try{ if (caret != null) el.setSelectionRange(caret, caret); }catch(e){} } }
 }
 $('#view').addEventListener('input', e => {
@@ -1122,7 +1131,7 @@ function postRow(p){
 }
 function vConteudo(){
   const m = mes(), fmt = fv('ifmt'), stt = fv('ist');
-  const list = state.posts.filter(p => inMonth(p.data, m) && (!fmt || p.formato === fmt) && (!stt || p.status === stt)).sort((a,b) => (a.data + (a.hora||'')).localeCompare(b.data + (b.hora||'')));
+  const list = state.posts.filter(p => !p.banco && inMonth(p.data, m) && (!fmt || p.formato === fmt) && (!stt || p.status === stt)).sort((a,b) => (a.data + (a.hora||'')).localeCompare(b.data + (b.hora||'')));
   const groups = {}; list.forEach(p => (groups[p.data] = groups[p.data] || []).push(p));
   const all = state.posts.filter(p => inMonth(p.data, m));
   const c = (k,v) => all.filter(p => p[k] === v).length;
@@ -1133,6 +1142,88 @@ function vConteudo(){
   ${list.length ? Object.keys(groups).map(d => `<div class="day"><h4>${new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', {weekday:'long', day:'2-digit', month:'short'})}</h4>${groups[d].map(postRow).join('')}</div>`).join('')
    : `<div class="panel">${emptyBox('Nenhuma publicação neste mês', 'Planeje feed e stories com legenda, hashtags e os códigos das peças.')}</div>`}`;
 }
+
+/* ---------- Fotos: para editar e para postar ---------- */
+const bancoFotos = () => state.posts.filter(r => r.banco && fotoOk(r.fotoId));
+function legendaDaPeca(p){ return `✨ ${p.descricao}\n\nValor: ${brl(p.precoVenda)}\n\nQuer essa? Chama no direct e eu reservo para você 💌\n\nCódigo ${p.codigo} · Bazar da Zita\n#bazar #brecho #modasustentavel #roupausada #brechoonline #desapego`; }
+function cartaoFoto(o){
+  return `<article class="fcard">
+    <a href="${bzFotoUrl(o.fotoId)}" target="_blank" rel="noopener"><img src="${bzFotoUrl(o.fotoId)}" alt="${esc(o.titulo)}" loading="lazy"></a>
+    <div class="fc-t"><span class="code">${esc(o.codigo || 'sem código')}</span> ${o.selo || ''}</div>
+    <div class="fc-d">${esc(o.titulo)}</div>
+    <div class="fc-a">${o.acoes}</div></article>`;
+}
+function botaoEnviar(tipo, texto){
+  return `<label class="btn primary">${texto}<input type="file" accept="image/*" multiple hidden data-up="${tipo}"></label>`;
+}
+function vEditar(){
+  const q = fv('eq').toLowerCase();
+  const pecas = state.pecas.filter(p => fotoOk(p.fotoId) && match(p, q, ['codigo','descricao','tamanho']))
+    .sort((a,b) => String(a.codigo).localeCompare(String(b.codigo), 'pt-BR', {numeric:true}));
+  const extras = q ? [] : bancoFotos().filter(r => r.tipo === 'Original');
+  const semFoto = state.pecas.filter(p => !fotoOk(p.fotoId)).length;
+  return `
+  <div class="sectiontitle"><h2>Para editar</h2><span class="hint">${pecas.length} peças do estoque${extras.length ? ` · ${extras.length} fotos ainda sem código` : ''}${semFoto ? ` · ${semFoto} peças sem foto` : ''}</span></div>
+  <div class="bar">${search('eq','Buscar por código, nome ou tamanho…')}<span class="grow"></span>${botaoEnviar('Original','Enviar foto original')}</div>
+  <p class="hint" style="margin-top:-6px">Fotos originais, antes da edição. As peças do estoque aparecem sozinhas.</p>
+  <div class="fgrade">${pecas.map(p => cartaoFoto({fotoId: p.fotoId, codigo: p.codigo, titulo: `${p.descricao} · ${p.tamanho || 'tam. a conferir'}`, selo: p.status === 'Disponível' ? '' : pillPeca(p.status),
+      acoes: `<button class="btn small" data-open="pecas:${p.id}">Abrir peça</button><button class="btn small" data-baixar="${p.fotoId}" data-nome="${esc(p.codigo)}">Baixar</button>`})).join('')}
+  ${extras.map(r => cartaoFoto({fotoId: r.fotoId, codigo: r.codigo, titulo: r.arquivo || 'Foto original', selo: '',
+      acoes: `<button class="btn small" data-baixar="${r.fotoId}" data-nome="${esc(r.arquivo || 'foto')}">Baixar</button><button class="btn small" data-tirar="${r.id}">Tirar daqui</button>`})).join('')}</div>`;
+}
+function vPostar(){
+  const tipo = fv('ftipo'), sit = fv('fsit', 'fazer');
+  const todas = bancoFotos().filter(r => r.tipo !== 'Original');
+  const lista = todas.filter(r => (!tipo || r.tipo === tipo) && (!sit || (sit === 'postada' ? !!r.postada : !r.postada)))
+    .sort((a,b) => String(a.codigo || 'zzz').localeCompare(String(b.codigo || 'zzz'), 'pt-BR', {numeric:true}));
+  const n = t => todas.filter(r => r.tipo === t).length;
+  return `
+  <div class="sectiontitle"><h2>Para postar</h2><span class="hint">${n('Editada')} editadas · ${n('No corpo')} no corpo · ${todas.filter(r => r.postada).length} já postadas</span></div>
+  <div class="bar"><select data-filter="ftipo" id="f-ftipo" aria-label="Tipo de foto"><option value="">Editadas e no corpo</option><option value="Editada" ${tipo==='Editada'?'selected':''}>Só editadas</option><option value="No corpo" ${tipo==='No corpo'?'selected':''}>Só no corpo</option></select>
+  <select data-filter="fsit" id="f-fsit" aria-label="Situação"><option value="fazer" ${sit==='fazer'?'selected':''}>Falta postar</option><option value="postada" ${sit==='postada'?'selected':''}>Já postadas</option><option value="" ${sit===''?'selected':''}>Todas</option></select>
+  <span class="grow"></span>${botaoEnviar('Editada','Enviar foto editada')}${botaoEnviar('No corpo','Enviar foto no corpo')}</div>
+  <p class="hint" style="margin-top:-6px">Nada é publicado daqui sozinho: baixe a foto, copie a legenda e marque como postada. Se o nome do arquivo começar com o código (ex.: BLU 01), a foto já entra ligada à peça.</p>
+  ${lista.length ? `<div class="fgrade">${lista.map(r => { const p = r.codigo ? acharPorCodigo(r.codigo) : null;
+      const selo = (p && p.status !== 'Disponível' ? pillPeca(p.status) : '') + (p && r.preco != null && toNum(p.precoVenda) !== toNum(r.preco) ? ' <span class="pill bad">preço mudou</span>' : '') + (r.postada ? ` <span class="pill gold">postada ${fmtDate(r.postada)}</span>` : '');
+      return cartaoFoto({fotoId: r.fotoId, codigo: r.codigo, titulo: `${r.tipo} · ${p ? p.descricao : 'peça a cadastrar'}`, selo,
+        acoes: `<button class="btn small" data-baixar="${r.fotoId}" data-nome="${esc(r.codigo || r.arquivo || 'foto')}">Baixar</button>${p ? `<button class="btn small" data-legenda="${p.id}">Copiar legenda</button>` : ''}<button class="btn small" data-postada="${r.id}">${r.postada ? 'Desmarcar' : 'Marcar postada'}</button><button class="btn small" data-tirar="${r.id}">Tirar daqui</button>`}); }).join('')}</div>`
+   : `<div class="panel">${emptyBox('Nenhuma foto nesta lista', 'Envie fotos editadas ou no corpo pelos botões acima.')}</div>`}`;
+}
+async function enviarAoBanco(tipo, arquivos){
+  if (!assetsApi || !canWrite){ toast('Envio de fotos indisponível'); return; }
+  let ok = 0, repetidas = 0, falhas = 0;
+  for (const f of arquivos){
+    const arquivo = f.name.replace(/\.[^.]+$/, '');
+    if (bancoFotos().some(r => r.tipo === tipo && r.arquivo === arquivo)){ repetidas++; continue; }
+    const m = arquivo.match(/^([A-Za-z]{3})[ _-]?(\d{2,})/);
+    const p = m ? acharPorCodigo(m[1] + ' ' + m[2]) : null;
+    try {
+      const blob = f.type === 'image/jpeg' && f.size < 1500000 ? f : await reduzirFoto(f);
+      const r = await assetsApi.upload(blob, {type: 'image/jpeg'});
+      await db.collection('posts').doc().set({banco: true, tipo, fotoId: r.id, arquivo, codigo: p ? p.codigo : '', preco: p ? toNum(p.precoVenda) : null, data: '', status: '', postada: ''});
+      ok++;
+    } catch(e){ console.error(e); falhas++; }
+  }
+  toast(`${ok} foto(s) enviada(s)${repetidas ? ` · ${repetidas} já estavam` : ''}${falhas ? ` · ${falhas} falharam` : ''}`);
+}
+async function baixarFoto(id, nome){
+  try {
+    const blob = await (await fetch(bzFotoUrl(id))).blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome + '.jpg';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  } catch(e){ console.error(e); toast('Não foi possível baixar a foto'); }
+}
+$('#view').addEventListener('change', e => { const t = e.target.dataset.up; if (t && e.target.files.length){ const l = [...e.target.files]; e.target.value = ''; toast(`Enviando ${l.length} foto(s)…`); enviarAoBanco(t, l); } });
+$('#view').addEventListener('click', e => {
+  const b = e.target.closest('[data-baixar],[data-legenda],[data-postada],[data-tirar]'); if (!b) return;
+  if (b.dataset.baixar) baixarFoto(b.dataset.baixar, b.dataset.nome);
+  else if (b.dataset.legenda){ const p = byId('pecas', b.dataset.legenda); if (p) copiar(legendaDaPeca(p), 'Legenda copiada'); }
+  else if (b.dataset.postada){ const r = byId('posts', b.dataset.postada); if (r) write(() => db.collection('posts').doc(r.id).update({postada: r.postada ? '' : today()})); }
+  else if (b.dataset.tirar){
+    if (b.dataset.certeza) write(() => db.collection('posts').doc(b.dataset.tirar).delete());
+    else { b.dataset.certeza = '1'; b.textContent = 'Clique de novo para tirar'; }
+  }
+});
 
 /* ---------- Relatórios ---------- */
 function hbars(rows, money, gold){
