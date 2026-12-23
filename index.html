@@ -512,7 +512,7 @@ const S = {
     {k:'formato',l:'Formato',t:'select',o:OPT.formato,req:1},
     {k:'tema',l:'Tema',t:'select',o:OPT.tema},
     {k:'status',l:'Status',t:'select',o:OPT.statusPost,req:1},
-    {k:'pecasCodigos',l:'Códigos das peças',ph:'BZ-P-2611-0001, BZ-C-2611-0003'},
+    {k:'pecasCodigos',l:'Códigos das peças',ph:'BLU 01, CAL 02'},
     {k:'campanhaId',l:'Campanha',t:'ref',ref:'campanhas'},
     {k:'legenda',l:'Legenda',t:'textarea',wide:1},
     {k:'hashtags',l:'Hashtags',t:'textarea',wide:1,ph:'#brechoonline #modacircular #bazardazita'},
@@ -806,7 +806,7 @@ function vEstoque(){
   <select data-filter="pparada" id="f-pparada" aria-label="Tempo em estoque"><option value="">Qualquer tempo</option><option value="1" ${parada?'selected':''}>Paradas há +45 dias</option></select>
   <button class="btn" data-act="limparFiltros">Limpar filtros</button><button class="btn" data-act="etiquetas">Etiquetas</button><button class="btn" data-act="exportar">Exportar planilha</button>${addBtn('pecas','Cadastrar peça')}</div>
   <p class="hint" style="margin-top:-6px">${list.length} peça(s) nesta lista · ${brl(list.reduce((s,p) => s + toNum(p.precoVenda), 0))} em preço de venda</p>
-  ${state.pecas.length === 0 ? `<div class="panel">${emptyBox('Nenhuma peça cadastrada', 'Clique em <b>Cadastrar peça</b>. O código (ex.: BZ-P-2611-0001) é gerado sozinho.')}</div>` :
+  ${state.pecas.length === 0 ? `<div class="panel">${emptyBox('Nenhuma peça cadastrada', 'Clique em <b>Cadastrar peça</b>. O código (ex.: BLU 01) é gerado sozinho.')}</div>` :
   `<div class="tblwrap"><table><thead><tr><th>Foto</th><th>Código</th><th>Peça</th><th>Cat.</th><th>Tam.</th><th>Marca</th><th>Estado</th><th>Origem</th><th class="num">Preço</th><th class="num">Qtd.</th><th class="num">Dias</th><th>Status</th></tr></thead><tbody>
   ${list.map(p => `<tr data-open="pecas:${p.id}"><td>${fotoTag(p, 'thumb')}</td><td class="code">${esc(p.codigo)}</td><td class="wrap-text">${esc(p.descricao)}</td><td>${esc(p.categoria)}</td><td>${esc(p.tamanho)}</td><td>${esc(p.marca)}</td><td>${esc(p.estado)}</td><td>${esc(p.origem)}${p.origem==='Consignação' ? ` <span class="muted">· ${esc(nameOf('consignantes', p.consignanteId))}</span>` : ''}</td><td class="num">${brl(p.precoVenda)}</td><td class="num">${qtdTotal(p) > 1 ? dispUn(p) + ' de ' + qtdTotal(p) : '1'}</td><td class="num">${p.status==='Disponível' ? days(p.entrada) : '–'}</td><td>${pillPeca(p.status)}</td></tr>`).join('') || `<tr><td colspan="12" class="empty">Nenhuma peça com esses filtros.</td></tr>`}
   </tbody></table></div>`}`;
@@ -1116,8 +1116,8 @@ function prestacaoTexto(c){
 
 /* ---------- Instagram ---------- */
 function postRow(p){
-  const codes = String(p.pecasCodigos || '').split(/[\s,;]+/).filter(Boolean);
-  const vendidas = codes.filter(cd => { const pc = state.pecas.find(x => x.codigo === cd); return pc && pc.status !== 'Disponível'; });
+  const codes = String(p.pecasCodigos || '').split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+  const vendidas = codes.filter(cd => { const pc = acharPorCodigo(cd); return pc && pc.status !== 'Disponível'; });
   return `<div class="post" data-open="posts:${p.id}"><span class="pill ${p.formato==='Story'?'rose':'gold'}">${esc(p.formato)}</span><span class="muted">${fmtDate(p.data)} ${esc(p.hora || '')}</span><span>${esc(p.tema || '')}</span><span class="cap">${esc(p.legenda || '')}</span>${vendidas.length ? `<span class="pill bad" title="${esc(vendidas.join(', '))}">${vendidas.length} peça(s) já vendida(s)</span>` : ''}${pillPost(p.status)}</div>`;
 }
 function vConteudo(){
@@ -1259,7 +1259,7 @@ function vCaixa(){
   <div class="cx">
     <section class="panel">
       <label for="cxq" style="font-weight:700;color:var(--rose-deep)">Código ou nome da peça</label>
-      <div class="cx-scan" style="margin-top:6px"><input id="cxq" type="search" data-cx="busca" value="${esc(cx.busca)}" placeholder="Leia o código, ou digite BZ-…, vestido, Farm…" autocomplete="off" enterkeyhint="go"><button class="btn primary big" data-act="cxFoto">Ler etiqueta</button></div>
+      <div class="cx-scan" style="margin-top:6px"><input id="cxq" type="search" data-cx="busca" value="${esc(cx.busca)}" placeholder="Leia o código, ou digite BLU 01, vestido, Farm…" autocomplete="off" enterkeyhint="go"><button class="btn primary big" data-act="cxFoto">Ler etiqueta</button></div>
       <input type="file" id="cxFotoInput" accept="image/*" capture="environment" hidden>
       ${sug.length ? `<div class="cx-sug">${sug.map(p => `<button class="cx-row" data-act="cxAdd" data-id="${p.id}">${fotoTag(p, 'thumb')}<span class="d"><span class="code">${esc(p.codigo)}</span> ${esc(p.descricao)}<small>${esc([p.tamanho && 'Tam. ' + p.tamanho, p.marca, qtdTotal(p) > 1 ? cxLivre(p) + ' disponível(is)' : ''].filter(Boolean).join(' · '))}</small></span><span class="pr">${brl(p.precoVenda)}</span></button>`).join('')}</div>` : (cx.busca.trim() ? '<p class="hint" style="margin-top:10px">Nenhuma peça disponível com essa busca.</p>' : '')}
       <h3 style="margin-top:18px">Carrinho ${t.n ? `<span class="pill gold">${t.n} peça(s)</span>` : ''}</h3>
@@ -1618,10 +1618,12 @@ async function saveForm(){
   btn.disabled = false; btn.textContent = 'Salvar';
   if (ok){ dlg.close(); toast('Salvo'); }
 }
+/* código curto por tipo de peça: BLU 01, CAL 02... */
 function novoCodigo(p){
-  const pre = 'BZ-' + (p.origem === 'Consignação' ? 'C' : 'P') + '-' + (p.entrada || today()).slice(2,7).replace('-','') + '-';
-  const max = state.pecas.filter(x => String(x.codigo).startsWith(pre)).reduce((m,x) => Math.max(m, parseInt(String(x.codigo).slice(pre.length)) || 0), 0);
-  return pre + String(max + 1).padStart(4, '0');
+  const PREFIXO = {'Blusa':'BLU','Camiseta':'BLU','Tricô':'BLU','Camisa':'CAM','Calça':'CAL','Short':'BER','Saia':'SAI','Vestido':'VES','Macacão':'MAC','Casaco/Jaqueta':'CAS','Calçado':'SAP','Bolsa':'BOL','Acessório':'ACE','Infantil':'INF','Masculino':'MAS'};
+  const pre = p.categoria === 'Outro' && /^\s*conjunto/i.test(p.descricao || '') ? 'CON' : (PREFIXO[p.categoria] || 'OUT');
+  const max = state.pecas.reduce((m,x) => { const r = String(x.codigo).match(/^([A-Z]{3}) (\d+)$/); return r && r[1] === pre ? Math.max(m, Number(r[2])) : m; }, 0);
+  return pre + ' ' + String(max + 1).padStart(2, '0');
 }
 async function saveVenda(id, data, ids, qtds){
   const prevIds = id ? ((byId('vendas', id) || {}).pecaIds || []) : [];
@@ -1827,7 +1829,7 @@ function abrirEtiquetas(preIds){
   prev();
 }
 /* leitor de código de barras: funciona como teclado e termina com Enter */
-function acharPorCodigo(v){ const s = String(v || '').trim().toUpperCase(); return s ? state.pecas.find(p => String(p.codigo).toUpperCase() === s) : null; }
+function acharPorCodigo(v){ const norm = c => String(c || '').replace(/\s+/g,'').toUpperCase(), s = norm(v); return s ? state.pecas.find(p => norm(p.codigo) === s) : null; }
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   const t = e.target;
